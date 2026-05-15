@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<!-- saved from url=(0046)https://connortechnologylabs.com/Connect4.html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connect 4 | Connor Technology Labs</title>
+	<link rel="icon" type="image/png" href="https://connortechnologylabs.com/images/CTL_Logo.png">
+    <style>
+        /* CTL BRANDING VARIABLES */
+        :root {
+            --ctl-deep-blue: #0a192f;   
+            --ctl-accent-blue: #172a45; 
+            --ctl-text-light: #e6f1ff;  
+            --ctl-highlight: #64ffda;   
+            --red-player: #ff4d4d;
+            --blue-player: #1b7ced; 
+            --empty-cell: #233554;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--ctl-deep-blue);
+            color: var(--ctl-text-light);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        h2 { color: var(--ctl-highlight); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 2px; }
+        .sub-brand { margin-bottom: 20px; opacity: 0.7; font-size: 0.9rem; }
+
+        /* PLAYER SETUP - MAINTAINING BLUE BACKGROUND */
+        .setup-container {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .player-input {
+            background-color: var(--ctl-accent-blue) !important;
+            color: white;
+            padding: 12px;
+            border: 2px solid;
+            border-radius: 8px;
+            text-align: center;
+            width: 120px;
+            outline: none;
+        }
+
+        /* Autofill override for brand consistency */
+        .player-input:-webkit-autofill,
+        .player-input:-webkit-autofill:hover, 
+        .player-input:-webkit-autofill:focus {
+            -webkit-text-fill-color: white;
+            -webkit-box-shadow: 0 0 0px 1000px var(--ctl-accent-blue) inset;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+
+        #p1-name { border-color: var(--red-player); }
+        #p2-name { border-color: var(--blue-player); }
+
+        /* GAME LAYOUT */
+        .controls-wrapper {
+            height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(5, 60px);
+            gap: 6px; 
+        }
+
+        .drop-btn {
+            width: 60px;
+            height: 45px;
+            cursor: pointer;
+            border: 1px solid rgba(100, 255, 218, 0.3);
+            border-radius: 8px;
+            font-size: 1.2rem;
+            transition: all 0.3s;
+        }
+
+        .drop-btn.red-turn { background-color: var(--red-player); color: white; }
+        .drop-btn.blue-turn { background-color: var(--blue-player); color: white; }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(5, 60px);
+            grid-template-rows: repeat(5, 60px);
+            gap: 6px; 
+            background-color: var(--ctl-accent-blue);
+            padding: 8px; 
+            border-radius: 10px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            border: 1px solid var(--ctl-highlight);
+        }
+
+        .cell {
+            width: 60px;
+            height: 60px;
+            background-color: var(--empty-cell);
+            border-radius: 50%;
+            transition: background-color 0.2s ease;
+        }
+
+        .cell.red { background-color: var(--red-player); box-shadow: inset 0 0 10px #000, 0 0 15px var(--red-player); }
+        .cell.blue { background-color: var(--blue-player); box-shadow: inset 0 0 10px #000, 0 0 15px var(--blue-player); }
+
+        /* PULSING ACTION BUTTON */
+        .action-btn {
+            background-color: var(--ctl-highlight);
+            color: var(--ctl-deep-blue);
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            cursor: pointer;
+            text-transform: uppercase;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 10px var(--ctl-highlight); }
+            50% { box-shadow: 0 0 25px var(--ctl-highlight); }
+            100% { box-shadow: 0 0 10px var(--ctl-highlight); }
+        }
+
+        #status {
+            font-size: 1.6rem;
+            font-weight: bold;
+            margin: 15px 0;
+            color: var(--ctl-highlight);
+        }
+
+        .hidden { display: none; }
+
+        /* SCOREBOARD */
+        .score-panel {
+            margin-top: 40px;
+            padding: 15px;
+            width: 300px;
+            text-align: center;
+        }
+
+        .score-row {
+            display: flex;
+            justify-content: space-around;
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+
+        .reset-link {
+            color: #888;
+            font-size: 0.8rem;
+            cursor: pointer;
+            background: none;
+            border: none;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Connor Technology Labs</h2>
+    <div class="sub-brand">Interactive Series: Connect 4</div>
+
+    <div class="setup-container">
+        <input type="text" id="p1-name" class="player-input" placeholder="Player 1" onchange="saveNames()">
+        <input type="text" id="p2-name" class="player-input" placeholder="Player 2" onchange="saveNames()">
+    </div>
+
+    <div id="status"></div>
+    
+    <div class="controls-wrapper">
+        <div class="controls" id="controls">
+            <button class="drop-btn red-turn" onclick="dropPiece(0)">↓</button>
+            <button class="drop-btn red-turn" onclick="dropPiece(1)">↓</button>
+            <button class="drop-btn red-turn" onclick="dropPiece(2)">↓</button>
+            <button class="drop-btn red-turn" onclick="dropPiece(3)">↓</button>
+            <button class="drop-btn red-turn" onclick="dropPiece(4)">↓</button>
+        </div>
+        <button id="play-again" class="action-btn hidden" onclick="resetGame()">Play Again?</button>
+    </div>
+
+    <div class="board" id="board"><div class="cell" id="cell-0-0"></div><div class="cell" id="cell-0-1"></div><div class="cell" id="cell-0-2"></div><div class="cell" id="cell-0-3"></div><div class="cell" id="cell-0-4"></div><div class="cell" id="cell-1-0"></div><div class="cell" id="cell-1-1"></div><div class="cell" id="cell-1-2"></div><div class="cell" id="cell-1-3"></div><div class="cell" id="cell-1-4"></div><div class="cell" id="cell-2-0"></div><div class="cell" id="cell-2-1"></div><div class="cell" id="cell-2-2"></div><div class="cell" id="cell-2-3"></div><div class="cell" id="cell-2-4"></div><div class="cell" id="cell-3-0"></div><div class="cell" id="cell-3-1"></div><div class="cell" id="cell-3-2"></div><div class="cell" id="cell-3-3"></div><div class="cell" id="cell-3-4"></div><div class="cell" id="cell-4-0"></div><div class="cell" id="cell-4-1"></div><div class="cell" id="cell-4-2"></div><div class="cell" id="cell-4-3"></div><div class="cell" id="cell-4-4"></div></div>
+
+    <div class="score-panel">
+        <div class="score-row">
+            <span>Red: <b id="red-wins">12</b></span>
+            <span>Blue: <b id="blue-wins">1</b></span>
+        </div>
+        <button class="reset-link" onclick="clearScores()">Reset Lifetime Scores</button>
+    </div>
+
+    <script>
+        /**
+         * Connect 4 Logic for Connor Technology Labs
+         * Designed for a 5x5 board with Persistence and Sequential Animation
+         */
+        const ROWS = 5;
+        const COLS = 5;
+        let currentPlayer = 'red';
+        let boardState = [];
+        let gameActive = true;
+        let scores = { red: 0, blue: 0 };
+
+        function init() {
+            const boardEl = document.getElementById('board');
+            // Create internal data matrix
+            boardState = Array(ROWS).fill().map(() => Array(COLS).fill(null));
+            
+            // Render the Visual Board
+            boardEl.innerHTML = '';
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.id = `cell-${r}-${c}`;
+                    boardEl.appendChild(cell);
+                }
+            }
+            loadPersistedData();
+        }
+
+        // Handle browser storage for names and record
+        function loadPersistedData() {
+            const savedNames = JSON.parse(localStorage.getItem('ctl-c4-names'));
+            if (savedNames) {
+                document.getElementById('p1-name').value = savedNames.p1;
+                document.getElementById('p2-name').value = savedNames.p2;
+            }
+            const savedScores = JSON.parse(localStorage.getItem('ctl-c4-scores'));
+            if (savedScores) {
+                scores = savedScores;
+                updateScoreUI();
+            }
+        }
+
+        function saveNames() {
+            localStorage.setItem('ctl-c4-names', JSON.stringify({
+                p1: document.getElementById('p1-name').value,
+                p2: document.getElementById('p2-name').value
+            }));
+        }
+
+        // Game Loop
+        async function dropPiece(col) {
+            if (!gameActive) return;
+
+            let targetRow = -1;
+            for (let r = ROWS - 1; r >= 0; r--) {
+                if (boardState[r][col] === null) {
+                    targetRow = r;
+                    break;
+                }
+            }
+
+            if (targetRow === -1) return; // Column is full
+
+            gameActive = false; 
+
+            // Sequential Fade Animation: Highlights cells down to the target
+            for (let r = 0; r <= targetRow; r++) {
+                const cell = document.getElementById(`cell-${r}-${col}`);
+                cell.classList.add(currentPlayer);
+                await new Promise(res => setTimeout(res, 80));
+                if (r !== targetRow) cell.classList.remove(currentPlayer);
+            }
+
+            boardState[targetRow][col] = currentPlayer;
+            
+            // Check for Win condition (4 in a row)
+            if (checkWin(targetRow, col)) {
+                handleWin();
+            } else if (boardState.flat().every(cell => cell !== null)) {
+                endGame("It's a Draw!");
+            } else {
+                currentPlayer = (currentPlayer === 'red') ? 'blue' : 'red';
+                updateButtons();
+                gameActive = true;
+            }
+        }
+
+        function updateButtons() {
+            const btns = document.querySelectorAll('.drop-btn');
+            btns.forEach(b => b.className = `drop-btn ${currentPlayer}-turn`);
+        }
+
+        // Mathematical Win Check for all 8 Directions
+        function checkWin(r, c) {
+            const axes = [
+                [[0,1],[0,-1]], // Horizontal
+                [[1,0],[-1,0]], // Vertical
+                [[1,1],[-1,-1]], // Diagonal Backslash
+                [[1,-1],[-1,1]]  // Diagonal Forwardslash
+            ];
+
+            return axes.some(axis => {
+                let count = 1;
+                axis.forEach(([dr, dc]) => {
+                    let row = r + dr, col = c + dc;
+                    while(row >= 0 && row < ROWS && col >= 0 && col < COLS && boardState[row][col] === currentPlayer) {
+                        count++; row += dr; col += dc;
+                    }
+                });
+                return count >= 4; // CONNECT 4 LOGIC
+            });
+        }
+
+        function handleWin() {
+            const names = [document.getElementById('p1-name').value || "Red", document.getElementById('p2-name').value || "Blue"];
+            const winner = (currentPlayer === 'red') ? names[0] : names[1];
+            scores[currentPlayer]++;
+            localStorage.setItem('ctl-c4-scores', JSON.stringify(scores));
+            updateScoreUI();
+            endGame(`${winner} Wins!`);
+        }
+
+        function endGame(message) {
+            document.getElementById('status').innerText = message;
+            document.getElementById('controls').classList.add('hidden');
+            document.getElementById('play-again').classList.remove('hidden');
+        }
+
+        function updateScoreUI() {
+            document.getElementById('red-wins').innerText = scores.red;
+            document.getElementById('blue-wins').innerText = scores.blue;
+        }
+
+        function clearScores() {
+            if(confirm("Reset all win/loss records?")) {
+                scores = { red: 0, blue: 0 };
+                localStorage.removeItem('ctl-c4-scores');
+                updateScoreUI();
+            }
+        }
+
+        function resetGame() {
+            boardState = Array(ROWS).fill().map(() => Array(COLS).fill(null));
+            document.getElementById('status').innerText = '';
+            document.getElementById('play-again').classList.add('hidden');
+            document.getElementById('controls').classList.remove('hidden');
+            document.querySelectorAll('.cell').forEach(c => c.classList.remove('red', 'blue'));
+            currentPlayer = 'red';
+            updateButtons();
+            gameActive = true;
+        }
+
+        init();
+    </script>
+
+
+</body></html>
